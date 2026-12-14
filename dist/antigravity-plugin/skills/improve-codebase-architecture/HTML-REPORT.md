@@ -13,7 +13,12 @@ The architectural review is rendered as a single self-contained HTML file in the
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="module">
       import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+      mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "loose" });
+      // Render in order with an explicit id per diagram: with startOnLoad, several diagrams on one
+      // page share auto ids and one diagram's nodes land inside another's SVG (2026-12-14, 6 diagrams).
+      for (const [i, el] of [...document.querySelectorAll("pre.mermaid")].entries()) {
+        el.innerHTML = (await mermaid.render(`diagram-${i + 1}`, el.textContent)).svg;
+      }
     </script>
     <style>
       /* small custom layer for things Tailwind doesn't cover cleanly:
@@ -53,6 +58,14 @@ Each candidate is one `<article>`:
 - **ADR callout** (if applicable): one line in an amber-tinted box.
 
 No paragraphs of explanation. If the diagram needs a paragraph to be understood, redraw the diagram.
+
+## Mermaid traps
+
+- Prefix node ids per diagram (`d1_A`, `d2_A`): two diagrams that both use `A` merge when ids collide.
+- In a `<pre class="mermaid">` block write a label line break as `&lt;br/&gt;`; a literal `<br/>` is parsed as HTML and the labels run together.
+- Quote any label holding `@` (`d5_P["plugin@auth"]`): Mermaid 11 reads `@` as node-metadata syntax and the whole diagram fails with "Syntax error" (2026-12-14). The error names no line; bisect by rendering one block at a time with `mermaid.render` in a scratch page.
+- Do not `class` a subgraph id as a `deep` node: its children render over its fill. Use `style <id> fill:...` for the subgraph.
+- Check the render headless before opening it: `chrome-headless-shell --no-sandbox --virtual-time-budget=20000 --dump-dom file://<report>` (the `chromium_headless_shell` build Playwright downloads) must show one `<svg id="diagram-N">` per block and no `Syntax error`; add `--screenshot=<png>` to look at it.
 
 ## Diagram patterns
 

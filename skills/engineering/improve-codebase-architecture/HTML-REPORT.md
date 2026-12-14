@@ -63,6 +63,7 @@ No paragraphs of explanation. If the diagram needs a paragraph to be understood,
 
 - Prefix node ids per diagram (`d1_A`, `d2_A`): two diagrams that both use `A` merge when ids collide.
 - In a `<pre class="mermaid">` block write a label line break as `&lt;br/&gt;`; a literal `<br/>` is parsed as HTML and the labels run together.
+- Quote any label holding `@` (`d5_P["plugin@auth"]`): Mermaid 11 reads `@` as node-metadata syntax and the whole diagram fails with "Syntax error" (2026-12-14). The error names no line; bisect by rendering one block at a time with `mermaid.render` in a scratch page.
 - Do not `class` a subgraph id as a `deep` node: its children render over its fill. Use `style <id> fill:...` for the subgraph.
 - Check the render headless before opening it: `chrome-headless-shell --no-sandbox --virtual-time-budget=20000 --dump-dom file://<report>` (the `chromium_headless_shell` build Playwright downloads) must show one `<svg id="diagram-N">` per block and no `Syntax error`; add `--screenshot=<png>` to look at it.
 
